@@ -1,0 +1,136 @@
+import datetime
+
+import students
+from calendar_api import (TIMEZONE, connect_to_google, get_exams, clear_planner_events, add_study_session, add_rest_day, add_exam)
+
+
+
+# Use a calendar API to build a personalized, Bayesian study planning system. 
+# The system should take as input upcoming exam dates and dynamically schedule 
+# study sessions based on the user's mastery of course concepts. These scheduling
+# needs should be modeled using a Bayesian network that considers variables like 
+# concept difficulty, current stress level, and days remaining until the exam. The
+# system's decision-making process must use a utility function that balances exam success
+# against student stress. The system will choose between three or more specific actions 
+# (e.g., (i) schedule an intense, mandatory 5-hour study block today, (ii) schedule a light 
+#  1-hour review session, or (iii) clear the calendar for a rest day). To demonstrate your 
+# system works as intended, you'll need to simulate different types of student scenarios
+# (e.g., a struggling student vs. an advanced student) and show that the system adapts its
+# scheduling behavior accordingly.
+
+# 1-person option: Create a simple Bayes net with variables that model difficulty of 3+ concepts
+# and develops a study plan that maximizes exam success and minimizes last minute cramming stress 
+# (use additional variables in your model as needed, but keep your network to ~10 variables or less).
+# Handcraft the model variables and CPTs clearly with an explanation of the parameters, identify the
+# inference task and which variable(s) you query (be sure to document this), define 3+ specific actions 
+# for the system, define a utility function that expresses exam success and stress while depending on
+# the query variables, use a built-in inference algorithm to make your query, compute the expected utility
+# of each system action, take the best action, incorporate this into the calendar API and demonstrate this
+# with different concept difficulties that will result in the system taking different actions.
+
+
+# The way main.py works is that it searches for the next exam,
+# counts the days left, builds the evidence for the Bayes net, and then picks the best action. 
+# It then puts that action on the calendar (or prints it, if USE_GOOGLE is False).
+
+# Settings
+
+# Which student to plan for: students.struggling, students.average, or students.advanced
+STUDENT = students.struggling
+
+# Whether it uses the real Google Calendar, or just prints
+USE_GOOGLE = True
+
+# Replace with your own Google Calendar ID ("Calendar" -> "Settings" -> "Integrate calendar" -> "Calendar ID")
+CALENDAR_ID = "e4502ea1f44a530ce3b33889a05aafac7808874397064de967a6674759d9ae12@group.calendar.google.com"
+
+# Add student test exams.
+ADD_TEST_EXAM = True
+
+
+# Days left as states for the Bayes net
+
+def days_to_state(days_left):
+
+    if days_left <= 3:
+        return 0 # few days left
+    elif days_left <= 10:
+        return 1 # some days left
+    else:
+        return 2 # many days left
+
+
+# Evidence for the Bayes net
+
+def build_evidence(student, days_left):
+
+    evidence = {}
+    evidence['Days'] = days_to_state(days_left)
+    
+    evidence['Difficulty_Level_1'] = student["difficulty"][0]
+    evidence['Difficulty_Level_2'] = student["difficulty"][1]
+    evidence['Difficulty_Level_3'] = student["difficulty"][2]
+
+    # If the student's ability level is known... 
+    if student["ability"] is not None:
+        evidence['Ability'] = student["ability"]
+
+    return evidence
+
+
+
+today = datetime.datetime.now(TIMEZONE).date()
+
+
+
+# Finding the next exam
+if USE_GOOGLE:
+    
+    service = connect_to_google()
+
+    if ADD_TEST_EXAM:
+        test_exam_date = today + datetime.timedelta(days = STUDENT["days_to_exam"])
+        
+        add_exam(service, CALENDAR_ID, STUDENT["course"], test_exam_date)
+        
+        print("A test exam has been added on the following date:", test_exam_date) # to double check
+
+    exams = get_exams(service, CALENDAR_ID, today)
+
+else:
+    
+    test_exam_date = today + datetime.timedelta(days = STUDENT["days_to_exam"])
+    
+    exams = [{"course": STUDENT["course"], "date": test_exam_date}]
+
+
+if len(exams) == 0:
+    
+    print("There are no upcoming exams on the calendar.")
+    
+    exit()
+
+# Since the list has exams sorted by date, the first one is the soonest exam.
+exam = exams[0]
+
+days_left = (exam["date"] - today).days
+
+evidence = build_evidence(STUDENT, days_left)
+
+# ACTION
+
+# Prints everything (regardless of whether USE_GOOGLE is True or False)
+
+print("Student:   ", STUDENT["name"])
+print("Next exam: ", exam["course"], "on", exam["date"], f"({days_left} days left)")
+print("Evidence:  ", evidence + "\n")
+
+print("Pr(Ready, Stress):")
+print(f"not ready | low stress  | {probs[0][0]}")
+print(f"not ready | high stress | {probs[0][1]}")
+print(f"ready     | low stress  | {probs[1][0]}")
+print(f"ready     | high stress | {probs[1][1]}\n")
+
+# ACTIONS?
+
+
