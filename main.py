@@ -1,8 +1,15 @@
 import datetime
 
 import students
+from decision import get_probabilities, get_meu_action
 from calendar_api import (TIMEZONE, connect_to_google, get_exams, clear_planner_events, add_study_session, add_rest_day, add_exam)
 
+
+# 1. Find next exam (on Google Calendar, or a test exam)
+# 2. Count the days left until the exam
+# 3. Build the evidence for the Bayes net
+# 4. Pick the best action (inference + expected utility, in decision.py)
+# 5. Put the action on the calendar
 
 
 # Use a calendar API to build a personalized, Bayesian study planning system. 
@@ -47,9 +54,7 @@ CALENDAR_ID = "e4502ea1f44a530ce3b33889a05aafac7808874397064de967a6674759d9ae12@
 # Add student test exams.
 ADD_TEST_EXAM = True
 
-
-# Days left as states for the Bayes net
-
+# Days left as states for the Bayes net (0 = few (0-3 days), 1 = some (4-10), 2 = many (11+))
 def days_to_state(days_left):
 
     if days_left <= 3:
@@ -59,17 +64,14 @@ def days_to_state(days_left):
     else:
         return 2 # many days left
 
-
 # Evidence for the Bayes net
-
 def build_evidence(student, days_left):
 
     evidence = {}
     evidence['Days'] = days_to_state(days_left)
-    
-    evidence['Difficulty_Level_1'] = student["difficulty"][0]
-    evidence['Difficulty_Level_2'] = student["difficulty"][1]
-    evidence['Difficulty_Level_3'] = student["difficulty"][2]
+    evidence['Difficulty1'] = student["difficulty"][0]
+    evidence['Difficulty2'] = student["difficulty"][1]
+    evidence['Difficulty3'] = student["difficulty"][2]
 
     # If the student's ability level is known... 
     if student["ability"] is not None:
@@ -78,9 +80,9 @@ def build_evidence(student, days_left):
     return evidence
 
 
+# Main
 
 today = datetime.datetime.now(TIMEZONE).date()
-
 
 
 # Finding the next exam
@@ -99,6 +101,7 @@ if USE_GOOGLE:
 
 else:
     
+    # Test mode: fake exam added from the student profile
     test_exam_date = today + datetime.timedelta(days = STUDENT["days_to_exam"])
     
     exams = [{"course": STUDENT["course"], "date": test_exam_date}]
@@ -113,24 +116,60 @@ if len(exams) == 0:
 # Since the list has exams sorted by date, the first one is the soonest exam.
 exam = exams[0]
 
+
+# Count the days left
 days_left = (exam["date"] - today).days
 
+
+# Build the evidence
 evidence = build_evidence(STUDENT, days_left)
 
-# ACTION
 
-# Prints everything (regardless of whether USE_GOOGLE is True or False)
+# Inference, then pick the best action
+pr_ready, pr_stress = get_probabilities(evidence)
+best_action, eu_intense, eu_light, eu_rest = get_meu_action(pr_ready, pr_stress)
+
 
 print("Student:   ", STUDENT["name"])
 print("Next exam: ", exam["course"], "on", exam["date"], f"({days_left} days left)")
-print("Evidence:  ", evidence + "\n")
+print("Evidence:  ", evidence)
+print()
+print(f"Pr(Ready = yes)   = {pr_ready:.3f}")
+print(f"Pr(Stress = high) = {pr_stress:.3f}")
+print()
+print(f"EU(intense) = {eu_intense:.2f}")
+print(f"EU(light)   = {eu_light:.2f}")
+print(f"EU(rest)    = {eu_rest:.2f}")
+print("Best action:", best_action)
+print()
 
-print("Pr(Ready, Stress):")
-print(f"not ready | low stress  | {probs[0][0]}")
-print(f"not ready | high stress | {probs[0][1]}")
-print(f"ready     | low stress  | {probs[1][0]}")
-print(f"ready     | high stress | {probs[1][1]}\n")
 
-# ACTIONS?
+# Put the action on the calendar
+# Add note to event's description, to show why it was chosen?
+# note = (f"Chosen by the study planner. "
+#        f"EU: intense={eu_intense:.2f}, light={eu_light:.2f}, rest={eu_rest:.2f}")
 
+if USE_GOOGLE:
 
+    clear_planner_events(service, CALENDAR_ID, today)
+
+    if best_action == "intense":
+        add_study_session(service, CALENDAR_ID, today, 5,
+                          "Intense study: " + exam["course"] + " (mandatory)", note)
+    elif best_action == "light":
+        add_study_session(service, CALENDAR_ID, today, 1,
+                          "Light review: " + exam["course"], note)
+    elif best_action == "rest":
+        add_rest_day(service, CALENDAR_ID, today, note)
+
+    print("Calendar updated for", today)
+
+else:
+    # Test mode
+    print(f"Test mode. This is what would go on the calendar for {today}:")
+    if best_action == "intense":
+        print("   1:00pm-6:00pm  Intense study: " + exam["course"] + " (mandatory)")
+    elif best_action == "light":
+        print("   6:00pm-7:00pm  Light review: " + exam["course"])
+    elif best_action == "rest":
+        print("   All day        Rest day (study planner)")
