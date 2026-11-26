@@ -80,9 +80,9 @@ def build_evidence(student, days_left):
     if student["difficulty"][2] is not None:
         evidence['Difficulty3'] = student["difficulty"][2]
 
-    # If the student's ability level is known... 
-    if student["ability"] is not None:
-        evidence['Ability'] = student["ability"]
+    # If the student's confidence in the subject is known... 
+    if student["confidence"] is not None:
+        evidence['Confidence'] = student["confidence"]
 
     return evidence
 
@@ -129,7 +129,7 @@ exam = exams[0]
 # Count the days left
 days_left = (exam["date"] - today).days
 
-# Read the difficulties and ability from the exam's description
+# Read the difficulties and confidence from the exam's description
 student = read_exam_details(exam)
 
 
