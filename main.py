@@ -3,7 +3,8 @@ import datetime
 import students
 from decision import get_probabilities, get_meu_action
 from calendar_api import (TIMEZONE, connect_to_google, get_exams, clear_planner_events, add_study_session, add_rest_day, add_exam,
-                          read_exam_details, make_description)
+                          read_exam_details, make_description, get_busy_times, find_free_time, find_free_blocks,
+                          DAYTIME, MORNING, WHOLE_DAY)
 
 
 # 1. Find next exam (on Google Calendar, or a test exam)
@@ -129,6 +130,11 @@ exam = exams[0]
 # Count the days left
 days_left = (exam["date"] - today).days
 
+# No studying on the day of the exam
+if days_left == 0:
+    print("An exam is scheduled today. No study session planned. Exam: " + exam["title"] + ".")
+    exit()
+
 # Read the difficulties and confidence from the exam's description
 student = read_exam_details(exam)
 
@@ -160,17 +166,61 @@ print()
 note = (f"Chosen by the study planner. "
         f"EU: intense={eu_intense:.2f}, light={eu_light:.2f}, rest={eu_rest:.2f}")
 
+# Find free times for the sessions.
+# Intense = one 5-hour block during the day (split into smaller blocks only 
+# if there's no 5-hour gap). Light = 1 hour, in the morning if possible (my personal preference),
+# otherwise any time until the end of the day.
+if USE_GOOGLE:
+    clear_planner_events(service, CALENDAR_ID, today)
+    busy = get_busy_times(service, CALENDAR_ID, today)
+else:
+    busy = [] 
+
+sessions = []
+
+if best_action == "intense":
+    intense_start = find_free_time(busy, today, DAYTIME, 5)
+
+    if intense_start is not None:
+        sessions.append((intense_start, 5, "Intense study: " + exam["title"] + " (mandatory)"))
+    else:
+        # No free 5-hour gap, so split it into study blocks
+        blocks = find_free_blocks(busy, today, DAYTIME, 5)
+
+        part = 1
+        for start, hours in blocks:
+            title = f"Intense study (part {part} of {len(blocks)}): " + exam["title"] + " (mandatory)"
+            sessions.append((start, hours, title))
+            part = part + 1
+
+        total_hours = 0
+        for start, hours in blocks:
+            total_hours = total_hours + hours
+
+        if len(blocks) == 0:
+            print("No free time today, so no intense study session was scheduled.")
+        else:
+            print(f"No free 5-hour block today, so it was split into {len(blocks)} parts. Total hours: {total_hours:g}.")
+
+elif best_action == "light":
+    light_start = find_free_time(busy, today, MORNING, 1)
+
+    # If the morning is full, try the rest of the day
+    if light_start is None:
+        light_start = find_free_time(busy, today, WHOLE_DAY, 1)
+
+    if light_start is not None:
+        sessions.append((light_start, 1, "Light review: " + exam["title"]))
+    else:
+        print("No free time today, so no light review session was scheduled.")
+
+
 if USE_GOOGLE:
 
-    clear_planner_events(service, CALENDAR_ID, today)
+    for start, hours, title in sessions:
+        add_study_session(service, CALENDAR_ID, start, hours, title, note)
 
-    if best_action == "intense":
-        add_study_session(service, CALENDAR_ID, today, 5,
-                          "Intense study: " + exam["title"] + " (mandatory)", note)
-    elif best_action == "light":
-        add_study_session(service, CALENDAR_ID, today, 1,
-                          "Light review: " + exam["title"], note)
-    elif best_action == "rest":
+    if best_action == "rest":
         add_rest_day(service, CALENDAR_ID, today, note)
 
     print("Calendar updated for", today)
@@ -178,9 +228,10 @@ if USE_GOOGLE:
 else:
     # Test mode
     print(f"Test mode. This is what would go on the calendar for {today}:")
-    if best_action == "intense":
-        print("   1:00pm-6:00pm  Intense study: " + exam["title"] + " (mandatory)")
-    elif best_action == "light":
-        print("   6:00pm-7:00pm  Light review: " + exam["title"])
-    elif best_action == "rest":
+
+    for start, hours, title in sessions:
+        end = start + datetime.timedelta(hours=hours)
+        print("   " + start.strftime("%I:%M%p") + "-" + end.strftime("%I:%M%p") + "  " + title)
+
+    if best_action == "rest":
         print("   All day        Rest day (study planner)")
