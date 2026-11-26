@@ -44,8 +44,6 @@ def get_probabilities(evidence):
 
     return pr_ready, pr_stress # return both
 
-#   Step 2. Expected utility: give each action a score
-
 # Utility function for exam success (0 = not ready 1 = ready)
 def util_success(action, ready):
 
@@ -142,21 +140,3 @@ def get_meu_action(pr_ready, pr_stress):
         best_eu = eu_rest
 
     return action, eu_intense, eu_light, eu_rest
-
-
-# Test
-if __name__ == "__main__":
-
-    # Weak student => all 3 concepts hard, few days left
-    evidence = {'Days': 0, 'Difficulty1': 1, 'Difficulty2': 1, 'Difficulty3': 1, 'Ability': 0}
-
-    pr_ready, pr_stress = get_probabilities(evidence)
-    action, eu_intense, eu_light, eu_rest = get_meu_action(pr_ready, pr_stress)
-
-    print("Evidence:", evidence)
-    print(f"Pr(Ready = yes)   = {pr_ready:.3f}")
-    print(f"Pr(Stress = high) = {pr_stress:.3f}")
-    print(f"EU(intense) = {eu_intense:.2f}")
-    print(f"EU(light)   = {eu_light:.2f}")
-    print(f"EU(rest)    = {eu_rest:.2f}")
-    print("Best action:", action)
