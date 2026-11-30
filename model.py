@@ -6,6 +6,9 @@ warnings.filterwarnings("ignore", category=UserWarning)
 import pickle
 from pgmpy.models import DiscreteBayesianNetwork
 from pgmpy.factors.discrete import TabularCPD
+import networkx as nx
+import matplotlib.pyplot as plt
+
 
 
 # builds Bayes net + creates model.pkl
@@ -180,3 +183,30 @@ with open("model.pkl", "wb") as f:
     pickle.dump(model, f)
 
 print("Bayes net saved to 'model.pkl'")
+
+
+
+def draw_model(path):
+    graph = nx.DiGraph(model.edges())
+    positions = {
+        "Difficulty1": (-3, 3),
+        "Difficulty2": (-1, 3),
+        "Difficulty3": (1, 3),
+        "Confidence": (3, 3),
+        "Mastery1": (-3, 2),
+        "Mastery2": (-1, 2),
+        "Mastery3": (1, 2),
+        "Ready": (-1, 1),
+        "Days": (1, 1),
+        "Stress": (0, 0),
+    }
+    nx.draw(graph, positions, with_labels=True, node_size=3000, node_color="lightblue",
+            arrowsize=20, font_size=8)
+    plt.savefig(path)
+    plt.show()
+
+
+for cpd in model.get_cpds():
+    print(cpd)
+
+draw_model("model.png")
