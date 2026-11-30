@@ -85,6 +85,10 @@ def get_exams(service, calendar_id, today):
         if not is_exam:
             continue
 
+        # don't count planner-created events
+        tags = event.get("extendedProperties", {}).get("private", {})
+        if tags.get("planner") == "bayes":
+            continue
 
         if "date" in event["start"]:
             date_text = event["start"]["date"]
