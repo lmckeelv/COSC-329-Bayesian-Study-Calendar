@@ -1,0 +1,61 @@
+{
+  "label": "Case 3, Days Left Only, Confidence Moderate, 3 Hard",
+  "names": [
+    "Many days (11+)",
+    "Some days (4-10)",
+    "Few days (0-3)"
+  ],
+  "evidence_history": [
+    {
+      "Days": 2,
+      "Difficulty1": 1,
+      "Difficulty2": 1,
+      "Difficulty3": 1,
+      "Confidence": 1
+    },
+    {
+      "Days": 1,
+      "Difficulty1": 1,
+      "Difficulty2": 1,
+      "Difficulty3": 1,
+      "Confidence": 1
+    },
+    {
+      "Days": 0,
+      "Difficulty1": 1,
+      "Difficulty2": 1,
+      "Difficulty3": 1,
+      "Confidence": 1
+    }
+  ],
+  "ready_history": [
+    0.35240000000000005,
+    0.35240000000000005,
+    0.3524000000000001
+  ],
+  "stress_history": [
+    0.2119,
+    0.4238,
+    0.65332
+  ],
+  "intense_util_history": [
+    3.9807999999999995,
+    3.1331999999999995,
+    2.2151199999999993
+  ],
+  "light_util_history": [
+    3.1405000000000003,
+    2.9286000000000003,
+    2.6990800000000004
+  ],
+  "rest_util_history": [
+    -0.7830999999999996,
+    -0.14739999999999953,
+    0.541160000000001
+  ],
+  "action_history": [
+    "intense",
+    "intense",
+    "light"
+  ]
+}

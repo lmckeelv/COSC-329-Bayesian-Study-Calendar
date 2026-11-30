@@ -1,0 +1,61 @@
+{
+  "label": "Case 1, Student Profiles",
+  "names": [
+    "Struggling",
+    "Average",
+    "Advanced"
+  ],
+  "evidence_history": [
+    {
+      "Days": 0,
+      "Difficulty1": 1,
+      "Difficulty2": 1,
+      "Difficulty3": 1,
+      "Confidence": 0
+    },
+    {
+      "Days": 1,
+      "Difficulty1": 1,
+      "Difficulty2": 0,
+      "Difficulty3": 1,
+      "Confidence": 1
+    },
+    {
+      "Days": 2,
+      "Difficulty1": 0,
+      "Difficulty2": 0,
+      "Difficulty3": 1,
+      "Confidence": 2
+    }
+  ],
+  "ready_history": [
+    0.14961875000000005,
+    0.4708,
+    0.79263125
+  ],
+  "stress_history": [
+    0.795266875,
+    0.36460000000000004,
+    0.10184218750000003
+  ],
+  "intense_util_history": [
+    3.4723637499999995,
+    2.3044000000000002,
+    0.4589499999999995
+  ],
+  "light_util_history": [
+    2.354351875,
+    3.1061999999999994,
+    3.6907890625000004
+  ],
+  "rest_util_history": [
+    -1.6691556250000001,
+    1.2141999999999997,
+    4.6097328125
+  ],
+  "action_history": [
+    "intense",
+    "light",
+    "rest"
+  ]
+}
