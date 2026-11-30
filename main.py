@@ -52,9 +52,10 @@ USE_GOOGLE = True
 
 # Replace with your own Google Calendar ID ("Calendar" -> "Settings" -> "Integrate calendar" -> "Calendar ID")
 CALENDAR_ID = "e4502ea1f44a530ce3b33889a05aafac7808874397064de967a6674759d9ae12@group.calendar.google.com"
+# Use CALENDAR_ID = "Primary" to have it edit your main calendar
 
 # Add student test exams.
-ADD_TEST_EXAM = True
+ADD_TEST_EXAM = False
 
 # Days left as states for the Bayes net (0 = few (0-3 days), 1 = some (4-10), 2 = many (11+))
 def days_to_state(days_left):

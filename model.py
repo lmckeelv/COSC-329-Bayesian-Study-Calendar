@@ -200,7 +200,7 @@ def draw_model(path):
         "Days": (1, 1),
         "Stress": (0, 0),
     }
-    nx.draw(graph, positions, with_labels=True, node_size=3000, node_color="lightblue",
+    nx.draw(graph, positions, with_labels=True, node_size=3000, node_color="#CFF800",
             arrowsize=20, font_size=8)
     plt.savefig(path)
     plt.show()
