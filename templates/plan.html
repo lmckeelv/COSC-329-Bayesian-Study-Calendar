@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    {% if next_exam %}
+        <p>Next exam: <strong>{{ next_exam.title }}</strong> on {{ next_exam.date }}
+           ({{ next_exam.days_left }} days left)</p>
+
+        <form method="post" onsubmit="this.querySelector('button').disabled = true;">
+            <button type="submit">Plan my day</button>
+        </form>
+    {% else %}
+        <p class="empty">No upcoming exams yet. <a href="{{ url_for('add_page') }}">Add one</a>.</p>
+    {% endif %}
+
+    {% if plan %}
+
+        {% for message in plan.messages %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+
+        {% if plan.action %}
+            <div class="plan-box {{ plan.action }}">
+                <p class="plan-title">Today: {{ plan.action_name }}</p>
+                {% if plan.action == "rest" %}
+                    <p>All day: rest. No studying today.</p>
+                {% else %}
+                    {% for time in plan.times %}
+                        <p>{{ time }}</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <p class="small">Added to your calendar.</p>
+
+            <details>
+                <summary>Why this plan?</summary>
+                <div class="numbers">
+                    <div>
+                        <p class="small">Chance you're ready</p>
+                        <p class="big">{{ (plan.pr_ready * 100) | round | int }}%</p>
+                    </div>
+                    <div>
+                        <p class="small">Chance of high stress</p>
+                        <p class="big">{{ (plan.pr_stress * 100) | round | int }}%</p>
+                    </div>
+                </div>
+                <p>Expected utility of each action (the highest one is chosen):</p>
+                <ul>
+                    <li>Intense: {{ "%.2f" | format(plan.eu_intense) }}</li>
+                    <li>Light review: {{ "%.2f" | format(plan.eu_light) }}</li>
+                    <li>Rest: {{ "%.2f" | format(plan.eu_rest) }}</li>
+                </ul>
+            </details>
+        {% endif %}
+
+    {% endif %}
+
+{% endblock %}

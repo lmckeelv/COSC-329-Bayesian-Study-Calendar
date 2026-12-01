@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    {% if exams | length == 0 %}
+        <p class="empty">No upcoming exams in the next 60 days. <a href="{{ url_for('add_page') }}">Add one</a>.</p>
+    {% endif %}
+
+    {% for exam in exams %}
+        <div class="card">
+            <h2>{{ exam.title }}</h2>
+            <p class="small">{{ exam.date }} · {{ exam.days_left }} days left</p>
+
+            <p>Concepts:
+                {% for concept in exam.concepts %}
+                    {{ concept.name }} <span class="tag {{ concept.level }}">{{ concept.level }}</span>{% if not loop.last %},{% endif %}
+                {% endfor %}
+            </p>
+            <p>Confidence: {{ exam.confidence }}</p>
+            {% if exam.notes %}
+                <p>Notes: {{ exam.notes }}</p>
+            {% endif %}
+
+            <div class="buttons">
+                <a class="button secondary" href="{{ url_for('edit_page', exam_id=exam.id) }}">Edit</a>
+
+                <form method="post" action="{{ url_for('delete_page', exam_id=exam.id) }}"
+                      onsubmit="return confirm('Delete this exam from your calendar?');">
+                    <button type="submit" class="secondary">Delete</button>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+
+{% endblock %}
