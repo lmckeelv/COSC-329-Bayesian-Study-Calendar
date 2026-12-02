@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <form method="post" class="card">
+        <h2>{{ heading }}</h2>
+
+        <label for="course">Course</label>
+        <input type="text" id="course" name="course" value="{{ values.course }}" placeholder="e.g. COSC 329" required>
+
+        <div class="row">
+            <div>
+                <label for="exam_type">Exam type</label>
+                <select id="exam_type" name="exam_type">
+                    {% for exam_type in exam_types %}
+                        <option {% if exam_type == values.exam_type %}selected{% endif %}>{{ exam_type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" value="{{ values.date }}" min="{{ min_date }}" required>
+            </div>
+        </div>
+
+        <p class="section">The 3 main topics on the exam</p>
+        {% set examples = ["e.g. Project Planning", "e.g. Project Scope", "e.g. Budget Planning"] %}
+        {% for i in range(3) %}
+            <div class="row concept">
+                <div>
+                    <label for="concept_{{ i }}">Course Concept {{ i + 1 }}</label>
+                    <input type="text" id="concept_{{ i }}" name="concept_{{ i }}"
+                           value="{{ values.concepts[i] }}" placeholder="{{ examples[i] }}">
+                </div>
+                <div>
+                    <label for="difficulty_{{ i }}">Difficulty</label>
+                    <select id="difficulty_{{ i }}" name="difficulty_{{ i }}">
+                        {% for level in difficulties %}
+                            <option value="{{ loop.index0 }}" {% if loop.index0 == values.difficulty[i] %}selected{% endif %}>{{ level }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        {% endfor %}
+
+        <p class="section">How confident are you in this course?</p>
+        <div class="choices">
+            {% for level in confidences %}
+                <label>
+                    <input type="radio" name="confidence" value="{{ loop.index0 }}"
+                           {% if loop.index0 == values.confidence %}checked{% endif %}>
+                    {{ level }}
+                </label>
+            {% endfor %}
+        </div>
+
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" name="notes" rows="3" placeholder="e.g. Bring a calculator. Covers chapters 4-6.">{{ values.notes }}</textarea>
+
+        <div class="buttons">
+            <button type="submit">{{ button }}</button>
+            <a class="button secondary" href="{{ url_for('exams_page') }}">Cancel</a>
+        </div>
+    </form>
+
+{% endblock %}
