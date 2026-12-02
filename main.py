@@ -89,150 +89,186 @@ def build_evidence(student, days_left):
     return evidence
 
 
-# Main
+# Service = None => test mode (nothing is added to the calendar).
+# Returns dictionary so it's easier to print/display in app.py.
+def plan_today(service, calendar_id, exams, today):
 
-today = datetime.datetime.now(TIMEZONE).date()
+    result = {"exam": None, "days_left": None, "evidence": None,
+              "pr_ready": None, "pr_stress": None,
+              "eu_intense": None, "eu_light": None, "eu_rest": None,
+              "best_action": None, "sessions": [], "messages": []}
+
+    if len(exams) == 0:
+        result["messages"].append("There are no upcoming exams on the calendar.")
+        return result
+
+    # Since the list has exams sorted by date, the first one is the soonest exam.
+    exam = exams[0]
+    result["exam"] = exam
 
 
-# Finding the next exam
-if USE_GOOGLE:
-    
-    service = connect_to_google()
+    # Count the days left
+    days_left = (exam["date"] - today).days
+    result["days_left"] = days_left
 
-    if ADD_TEST_EXAM:
+    # No studying on the day of the exam
+    if days_left == 0:
+        result["messages"].append("An exam is scheduled today. No study session planned. Exam: " + exam["title"] + ".")
+        return result
+
+    # Read the difficulties and confidence from the exam's description
+    student = read_exam_details(exam)
+
+
+    # Build the evidence
+    evidence = build_evidence(student, days_left)
+
+
+    # Inference, then pick the best action
+    pr_ready, pr_stress = get_probabilities(evidence)
+    best_action, eu_intense, eu_light, eu_rest = get_meu_action(pr_ready, pr_stress)
+
+
+    # Put the action on the calendar
+    # Add note to event's description, to show why it was chosen?
+    note = (f"Chosen by the study planner. "
+            f"EU: intense={eu_intense:.2f}, light={eu_light:.2f}, rest={eu_rest:.2f}")
+
+    # Find free times for the sessions.
+    # Intense = one 5-hour block during the day (split into smaller blocks only 
+    # if there's no 5-hour gap). Light = 1 hour, in the morning if possible (my personal preference),
+    # otherwise any time until the end of the day.
+    if service is not None:
+        clear_planner_events(service, calendar_id, today)
+        busy = get_busy_times(service, calendar_id, today)
+    else:
+        busy = [] 
+
+    sessions = []
+
+    if best_action == "intense":
+        intense_start = find_free_time(busy, today, DAYTIME, 5)
+
+        if intense_start is not None:
+            sessions.append((intense_start, 5, "Intense study: " + exam["title"]))
+        else:
+            # No free 5-hour gap, so split it into study blocks
+            blocks = find_free_blocks(busy, today, DAYTIME, 5)
+
+            part = 1
+            for start, hours in blocks:
+                title = f"Intense study (part {part} of {len(blocks)}): " + exam["title"]
+                sessions.append((start, hours, title))
+                part = part + 1
+
+            total_hours = 0
+            for start, hours in blocks:
+                total_hours = total_hours + hours
+
+            if len(blocks) == 0:
+                result["messages"].append("No free time today, so no intense study session was scheduled.")
+            else:
+                result["messages"].append(f"No free 5-hour block today, so it was split into {len(blocks)} parts. Total hours: {total_hours:g}.")
+
+    elif best_action == "light":
+        light_start = find_free_time(busy, today, MORNING, 1)
+
+        # If the morning is full, try the rest of the day
+        if light_start is None:
+            light_start = find_free_time(busy, today, WHOLE_DAY, 1)
+
+        if light_start is not None:
+            sessions.append((light_start, 1, "Light review: " + exam["title"]))
+        else:
+            result["messages"].append("No free time today, so no light review session was scheduled.")
+
+
+    if service is not None:
+
+        for start, hours, title in sessions:
+            add_study_session(service, calendar_id, start, hours, title, note)
+
+        if best_action == "rest":
+            add_rest_day(service, calendar_id, today, note)
+
+    # Save everything that was decided
+    result["evidence"] = evidence
+    result["pr_ready"] = pr_ready
+    result["pr_stress"] = pr_stress
+    result["eu_intense"] = eu_intense
+    result["eu_light"] = eu_light
+    result["eu_rest"] = eu_rest
+    result["best_action"] = best_action
+    result["sessions"] = sessions
+
+    return result
+
+
+# Main (only runs with "python main.py", not when the app imports this file)
+if __name__ == "__main__":
+
+    today = datetime.datetime.now(TIMEZONE).date()
+
+
+    # Finding the next exam
+    if USE_GOOGLE:
+        
+        service = connect_to_google()
+
+        if ADD_TEST_EXAM:
+            test_exam_date = today + datetime.timedelta(days = STUDENT["days_to_exam"])
+            
+            add_exam(service, CALENDAR_ID, STUDENT, test_exam_date)
+            
+            print("A test exam has been added on the following date:", test_exam_date) # to double check
+
+        exams = get_exams(service, CALENDAR_ID, today)
+
+    else:
+        
+        # Test mode: fake exam added from the student profile
+        service = None
         test_exam_date = today + datetime.timedelta(days = STUDENT["days_to_exam"])
         
-        add_exam(service, CALENDAR_ID, STUDENT, test_exam_date)
-        
-        print("A test exam has been added on the following date:", test_exam_date) # to double check
-
-    exams = get_exams(service, CALENDAR_ID, today)
-
-else:
-    
-    # Test mode: fake exam added from the student profile
-    test_exam_date = today + datetime.timedelta(days = STUDENT["days_to_exam"])
-    
-    exams = [{"title": STUDENT["course"] + " Final Exam",
-              "date": test_exam_date,
-              "description": make_description(STUDENT)}]
+        exams = [{"title": STUDENT["course"] + " Final Exam",
+                  "date": test_exam_date,
+                  "description": make_description(STUDENT)}]
 
 
-if len(exams) == 0:
-    
-    print("There are no upcoming exams on the calendar.")
-    
-    exit()
+    # Steps 2-5
+    result = plan_today(service, CALENDAR_ID, exams, today)
 
-# Since the list has exams sorted by date, the first one is the soonest exam.
-exam = exams[0]
+    # Stopped early (no exams, or an exam today)
+    if result["best_action"] is None:
+        print(result["messages"][0])
+        exit()
 
+    exam = result["exam"]
+    print("Next exam: ", exam["title"], "on", exam["date"], f"({result['days_left']} days left)")
+    print("Evidence:  ", result["evidence"])
+    print()
+    print(f"Pr(Ready = yes)   = {result['pr_ready']:.3f}")
+    print(f"Pr(Stress = high) = {result['pr_stress']:.3f}")
+    print()
+    print(f"EU(intense) = {result['eu_intense']:.2f}")
+    print(f"EU(light)   = {result['eu_light']:.2f}")
+    print(f"EU(rest)    = {result['eu_rest']:.2f}")
+    print("Best action:", result["best_action"])
+    print()
 
-# Count the days left
-days_left = (exam["date"] - today).days
+    for message in result["messages"]:
+        print(message)
 
-# No studying on the day of the exam
-if days_left == 0:
-    print("An exam is scheduled today. No study session planned. Exam: " + exam["title"] + ".")
-    exit()
+    if USE_GOOGLE:
+        print("Calendar updated for", today)
 
-# Read the difficulties and confidence from the exam's description
-student = read_exam_details(exam)
-
-
-# Build the evidence
-evidence = build_evidence(student, days_left)
-
-
-# Inference, then pick the best action
-pr_ready, pr_stress = get_probabilities(evidence)
-best_action, eu_intense, eu_light, eu_rest = get_meu_action(pr_ready, pr_stress)
-
-
-print("Next exam: ", exam["title"], "on", exam["date"], f"({days_left} days left)")
-print("Evidence:  ", evidence)
-print()
-print(f"Pr(Ready = yes)   = {pr_ready:.3f}")
-print(f"Pr(Stress = high) = {pr_stress:.3f}")
-print()
-print(f"EU(intense) = {eu_intense:.2f}")
-print(f"EU(light)   = {eu_light:.2f}")
-print(f"EU(rest)    = {eu_rest:.2f}")
-print("Best action:", best_action)
-print()
-
-
-# Put the action on the calendar
-# Add note to event's description, to show why it was chosen?
-note = (f"Chosen by the study planner. "
-        f"EU: intense={eu_intense:.2f}, light={eu_light:.2f}, rest={eu_rest:.2f}")
-
-# Find free times for the sessions.
-# Intense = one 5-hour block during the day (split into smaller blocks only 
-# if there's no 5-hour gap). Light = 1 hour, in the morning if possible (my personal preference),
-# otherwise any time until the end of the day.
-if USE_GOOGLE:
-    clear_planner_events(service, CALENDAR_ID, today)
-    busy = get_busy_times(service, CALENDAR_ID, today)
-else:
-    busy = [] 
-
-sessions = []
-
-if best_action == "intense":
-    intense_start = find_free_time(busy, today, DAYTIME, 5)
-
-    if intense_start is not None:
-        sessions.append((intense_start, 5, "Intense study: " + exam["title"] + " (mandatory)"))
     else:
-        # No free 5-hour gap, so split it into study blocks
-        blocks = find_free_blocks(busy, today, DAYTIME, 5)
+        # Test mode
+        print(f"Test mode. This is what would go on the calendar for {today}:")
 
-        part = 1
-        for start, hours in blocks:
-            title = f"Intense study (part {part} of {len(blocks)}): " + exam["title"] + " (mandatory)"
-            sessions.append((start, hours, title))
-            part = part + 1
+        for start, hours, title in result["sessions"]:
+            end = start + datetime.timedelta(hours=hours)
+            print("   " + start.strftime("%I:%M%p") + "-" + end.strftime("%I:%M%p") + "  " + title)
 
-        total_hours = 0
-        for start, hours in blocks:
-            total_hours = total_hours + hours
-
-        if len(blocks) == 0:
-            print("No free time today, so no intense study session was scheduled.")
-        else:
-            print(f"No free 5-hour block today, so it was split into {len(blocks)} parts. Total hours: {total_hours:g}.")
-
-elif best_action == "light":
-    light_start = find_free_time(busy, today, MORNING, 1)
-
-    # If the morning is full, try the rest of the day
-    if light_start is None:
-        light_start = find_free_time(busy, today, WHOLE_DAY, 1)
-
-    if light_start is not None:
-        sessions.append((light_start, 1, "Light review: " + exam["title"]))
-    else:
-        print("No free time today, so no light review session was scheduled.")
-
-
-if USE_GOOGLE:
-
-    for start, hours, title in sessions:
-        add_study_session(service, CALENDAR_ID, start, hours, title, note)
-
-    if best_action == "rest":
-        add_rest_day(service, CALENDAR_ID, today, note)
-
-    print("Calendar updated for", today)
-
-else:
-    # Test mode
-    print(f"Test mode. This is what would go on the calendar for {today}:")
-
-    for start, hours, title in sessions:
-        end = start + datetime.timedelta(hours=hours)
-        print("   " + start.strftime("%I:%M%p") + "-" + end.strftime("%I:%M%p") + "  " + title)
-
-    if best_action == "rest":
-        print("   All day        Rest day (study planner)")
+        if result["best_action"] == "rest":
+            print("   All day        Rest day (study planner)")
