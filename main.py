@@ -183,14 +183,14 @@ if best_action == "intense":
     intense_start = find_free_time(busy, today, DAYTIME, 5)
 
     if intense_start is not None:
-        sessions.append((intense_start, 5, "Intense study: " + exam["title"] + " (mandatory)"))
+        sessions.append((intense_start, 5, "Intense study: " + exam["title"]))
     else:
         # No free 5-hour gap, so split it into study blocks
         blocks = find_free_blocks(busy, today, DAYTIME, 5)
 
         part = 1
         for start, hours in blocks:
-            title = f"Intense study (part {part} of {len(blocks)}): " + exam["title"] + " (mandatory)"
+            title = f"Intense study (part {part} of {len(blocks)}): " + exam["title"]
             sessions.append((start, hours, title))
             part = part + 1
 
