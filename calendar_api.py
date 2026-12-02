@@ -98,7 +98,7 @@ def get_exams(service, calendar_id, today):
         exam_date = datetime.date.fromisoformat(date_text)
         description = event.get("description", "") 
 
-        exams.append({"title": title, "date": exam_date, "description": description})
+        exams.append({"id": event["id"], "title": title, "date": exam_date, "description": description})
 
     return exams
 
@@ -110,14 +110,24 @@ def read_exam_details(exam):
 
     student = {"name": exam["title"],
                "confidence": None,
-               "difficulty": [None, None, None]}
+               "difficulty": [None, None, None],
+               "concepts": ["", "", ""], # concept names (user ui only, not used by planner)
+               "notes": ""} # student notes (user ui only, not used by planner)
 
     description = exam["description"].replace("<br>", "\n")
 
-    for line in description.split("\n"):
-        line = line.strip().lower()
+    notes = []
+    for original_line in description.split("\n"):
+        line = original_line.strip().lower()
 
-        if line.startswith("confidence:"):
+        if line.startswith("concepts:"):
+            names = original_line.strip()[len("concepts:"):].split(",")
+            for i in range(len(names)):
+                if i >= 3:
+                    break
+                student["concepts"][i] = names[i].strip()
+
+        elif line.startswith("confidence:"):
             word = line.replace("confidence:", "").strip()
             if word == "low":
                 student["confidence"] = 0
@@ -137,11 +147,28 @@ def read_exam_details(exam):
                 elif word == "hard":
                     student["difficulty"][i] = 1
 
+        else:
+            notes.append(original_line.rstrip())
+
+    student["notes"] = "\n".join(notes).strip()
+
     return student
 
 # Turns student profiles into exam descriptions (such as for testing)
 # Ex. confidence 0, difficulty [1, 0, 1] -> "difficulty: hard, easy, hard\nconfidence: low"
+# If the profile has notes and concept names (from the ui/app), also added.
 def make_description(student):
+
+    description = ""
+
+    # the student's own notes go first (.get, because students.py doesn't have them)
+    notes = student.get("notes", "")
+    if notes != "":
+        description = notes + "\n\n"
+
+    concepts = student.get("concepts", ["", "", ""])
+    if concepts != ["", "", ""]:
+        description = description + "concepts: " + ", ".join(concepts) + "\n"
 
     words = []
     for d in student["difficulty"]:
@@ -152,7 +179,7 @@ def make_description(student):
         else:
             words.append("unknown")
 
-    description = "difficulty: " + ", ".join(words)
+    description = description + "difficulty: " + ", ".join(words)
 
     if student["confidence"] == 0:
         description = description + "\nconfidence: low"
@@ -346,3 +373,40 @@ def add_exam(service, calendar_id, student, day):
     }
 
     service.events().insert(calendarId=calendar_id, body=event).execute()
+
+
+# Used by user ui/app.py to manage exams.
+# Creates Google event for 1 exam:
+def make_exam_event(exam_info):
+
+    next_day = exam_info["date"] + datetime.timedelta(days=1)
+
+    event = {
+        "summary": exam_info["course"] + " " + exam_info["exam_type"],
+        "description": make_description(exam_info),
+        "start": {"date": exam_info["date"].isoformat()}, # all-day event
+        "end": {"date": next_day.isoformat()},
+    }
+    return event
+
+def add_new_exam(service, calendar_id, exam_info):
+
+    event = make_exam_event(exam_info)
+    service.events().insert(calendarId=calendar_id, body=event).execute()
+
+# Edits pre-existing exam.
+def update_exam(service, calendar_id, exam_id, exam_info):
+
+    event = service.events().get(calendarId=calendar_id, eventId=exam_id).execute()
+
+    new_event = make_exam_event(exam_info)
+    event["summary"] = new_event["summary"]
+    event["description"] = new_event["description"]
+    event["start"] = new_event["start"] # replaces start to end (all-day event)
+    event["end"] = new_event["end"]
+
+    service.events().update(calendarId=calendar_id, eventId=exam_id, body=event).execute()
+
+def delete_exam(service, calendar_id, exam_id):
+
+    service.events().delete(calendarId=calendar_id, eventId=exam_id).execute()
