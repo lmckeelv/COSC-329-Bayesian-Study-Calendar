@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    {% if has_exams %}
+        <form method="post" onsubmit="this.querySelector('button').disabled = true;">
+            <button type="submit">Plan my month</button>
+        </form>
+    {% else %}
+        <p class="empty">No upcoming exams yet. <a href="{{ url_for('add_page') }}">Add one</a>.</p>
+    {% endif %}
+
+    {% if month %}
+
+        {% for message in month.messages %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+
+        {% if month.days %}
+            <h2>Your plan</h2>
+            <table class="month">
+                {% for day in month.days %}
+                    <tr>
+                        <td class="day">{{ day.date }}</td>
+                        <td>
+                            {% for exam in day.exams %}
+                                <p><span class="tag exam">exam</span> <strong>{{ exam }}</strong></p>
+                            {% endfor %}
+                            {% if day.sessions %}
+                                {% for session in day.sessions %}
+                                    <p><span class="tag {{ session.action }}">{{ session.action }}</span>
+                                       {{ session.title }}</p>
+                                {% endfor %}
+                            {% else %}
+                                <p><span class="tag rest">rest</span> No studying</p>
+                            {% endif %}
+                        </td>
+                        <td class="hours">{{ day.hours }} h</td>
+                    </tr>
+                {% endfor %}
+            </table>
+            <p class="small">Added to your calendar.</p>
+
+            <details>
+                <summary>Why this plan?</summary>
+                <p>How well you understand each exam's material today:</p>
+                <ul>
+                    {% for exam in month.exams %}
+                        <li>{{ exam.title }} ({{ exam.days_left }} days left):
+                            low {{ (exam.low * 100) | round | int }}%,
+                            medium {{ (exam.medium * 100) | round | int }}%,
+                            high {{ (exam.high * 100) | round | int }}%</li>
+                    {% endfor %}
+                </ul>
+                <p>Expected utility of each option for today, for the whole month (highest is picked):</p>
+                <ul>
+                    {% for option in month.today_eus %}
+                        <li>{{ option.names }}: {{ "%.2f" | format(option.eu) }}{% if option.chosen %} (chosen){% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+
+    {% endif %}
+
+{% endblock %}

@@ -2,6 +2,8 @@ import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash
 
 from main import plan_today, CALENDAR_ID
+from dbn_calendar import plan_month
+from dbn_planner import get_hours, get_today_eus, pr_understanding
 from calendar_api import (TIMEZONE, connect_to_google, get_exams, read_exam_details,
                           add_new_exam, update_exam, delete_exam)
 
@@ -16,6 +18,7 @@ EXAM_TYPES = ["Midterm", "Final", "Exam"]
 DIFFICULTIES = ["Easy", "Hard"]
 CONFIDENCES = ["Low", "Moderate", "High"]
 ACTION_NAMES = {"intense": "Intense study day", "light": "Light review", "rest": "Rest day"}
+DBN_ACTIONS = ["rest", "light", "intense"] # same order as the DBN (0 = rest, 1 = light, 2 = intense)
 
 
 def get_today():
@@ -95,6 +98,56 @@ def plan_page():
                 "eu_rest": result["eu_rest"]}
 
     return render_template("plan.html", page="plan", next_exam=next_exam, plan=plan)
+
+
+# Month plan (DBN version for dbn_calendar.py) + planning button
+@app.route("/month", methods=["GET", "POST"])
+def month_page():
+
+    today = get_today()
+    exams = get_exams(service, CALENDAR_ID, today)
+
+    month = None
+    if request.method == "POST":
+        exams_today, plan, messages = plan_month(service, CALENDAR_ID, today)
+
+        # Exam understanding: Pr(low), Pr(medium), Pr(high)
+        exam_rows = []
+        for exam in exams_today:
+            pr_u = pr_understanding(exam["belief"])
+            exam_rows.append({"title": exam["title"],
+                              "days_left": exam["days_left"],
+                              "low": pr_u[0], "medium": pr_u[1], "high": pr_u[2]})
+
+        days = []
+        for day_number in range(len(plan)):
+            actions = plan[day_number]
+            sessions = []
+            exams_on_day = []
+            for exam_number in range(len(exams_today)):
+                action = DBN_ACTIONS[actions[exam_number]]
+                if action != "rest":
+                    sessions.append({"action": action, "title": exams_today[exam_number]["title"]})
+                if exams_today[exam_number]["days_left"] == day_number:
+                    exams_on_day.append(exams_today[exam_number]["title"])
+
+            days.append({"date": format_date(today + datetime.timedelta(days=day_number)),
+                         "exams": exams_on_day,
+                         "sessions": sessions,
+                         "hours": get_hours(actions)})
+
+        # EU of each option for today (highest picked)
+        today_eus = []
+        if len(plan) > 0:
+            for option, eu in get_today_eus(exams_today, 0, plan):
+                names = []
+                for exam_number in range(len(option)):
+                    names.append(exams_today[exam_number]["title"] + ": " + DBN_ACTIONS[option[exam_number]])
+                today_eus.append({"names": ", ".join(names), "eu": eu, "chosen": option == plan[0]})
+
+        month = {"exams": exam_rows, "days": days, "today_eus": today_eus, "messages": messages}
+
+    return render_template("month.html", page="month", has_exams=len(exams) > 0, month=month)
 
 
 # All exams

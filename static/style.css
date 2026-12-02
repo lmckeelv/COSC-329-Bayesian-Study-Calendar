@@ -158,3 +158,22 @@ details .small { color: var(--text); }
     gap: 60px;
 }
 .big { font-size: 2em; margin: 0; color: var(--blue); }
+
+/* Month-long version (DBN) */
+table.month {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+}
+table.month td {
+    border-bottom: 1px solid var(--soft-blue);
+    padding: 8px 6px;
+    vertical-align: top;
+}
+table.month p { margin: 0 0 4px; }
+table.month .day { width: 40%; }
+table.month .hours { text-align: right; color: var(--grey); }
+.tag.intense { background: var(--blue); color: white; }
+.tag.light { background: var(--mint); }
+.tag.rest { background: var(--orange); }
+.tag.exam { border: 1px solid var(--blue); color: var(--blue); }
