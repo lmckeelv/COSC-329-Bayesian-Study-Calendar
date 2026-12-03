@@ -1,4 +1,5 @@
 import datetime
+import threading
 from flask import Flask, render_template, request, redirect, url_for, flash
 
 from main import plan_today, CALENDAR_ID
@@ -13,6 +14,16 @@ app = Flask(__name__)
 app.secret_key = "study-planner" # temporary, doesn't matter since I'm only running it locally
 
 service = connect_to_google()
+
+lock = threading.Lock()
+
+@app.before_request
+def wait_turn():
+    lock.acquire()
+
+@app.teardown_request
+def done(error=None):
+    lock.release()
 
 EXAM_TYPES = ["Midterm", "Final", "Exam"]
 DIFFICULTIES = ["Easy", "Hard"]
@@ -259,5 +270,6 @@ def edit_page(exam_id):
 if __name__ == "__main__":
     print("Study planner running at http://localhost:5000")
 
-    # threaded=False: handle one click at a time (prevent button spamming internal server error)
-    app.run(port=5000, threaded=False)
+    # threaded=True: an open browser tab can't block other tabs (the lock above still
+    # handles one click at a time to prevent button spamming internal server error)
+    app.run(port=5000, threaded=True)
