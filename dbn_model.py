@@ -6,6 +6,8 @@ warnings.filterwarnings("ignore", category=UserWarning)
 import pickle
 from pgmpy.models import DynamicBayesianNetwork as DBN
 from pgmpy.factors.discrete import TabularCPD
+import networkx as nx
+import matplotlib.pyplot as plt
 
 
 # 1 time slice = one day
@@ -266,6 +268,29 @@ dbn_model.initialize_initial_state()
 assert dbn_model.check_model()
 
 
+def draw_model(path):
+    days = {0: "yesterday", 1: "today"}
+
+    graph = nx.DiGraph()
+    for parent, child in dbn_model.edges():
+        graph.add_edge(parent[0] + "\n" + days[parent[1]], child[0] + "\n" + days[child[1]])
+
+    positions = {}
+    for day, shift in [(0, 0), (1, 6)]:
+        positions["Load\n" + days[day]] = (-5 + shift, 3)
+        positions["Action\n" + days[day]] = (-3 + shift, 3)
+        positions["Fatigue\n" + days[day]] = (-5 + shift, 2)
+        positions["Understanding\n" + days[day]] = (-3 + shift, 1)
+        positions["Stress\n" + days[day]] = (-4 + shift, 0)
+        positions["PracticeTest\n" + days[day]] = (-2 + shift, 0)
+
+    plt.figure(figsize=(12, 6))
+    nx.draw(graph, positions, with_labels=True, node_size=4000, node_color="#CFF800",
+            arrowsize=20, font_size=8)
+    plt.savefig(path)
+    plt.show()
+
+
 if __name__ == "__main__":
     with open("dbn_model.pkl", "wb") as f:
         pickle.dump(dbn_model, f)
@@ -274,3 +299,5 @@ if __name__ == "__main__":
 
     for cpd in dbn_model.get_cpds():
         print(cpd)
+
+    draw_model("dbn_model.png")
