@@ -44,7 +44,7 @@
                         <p class="big">{{ (plan.pr_stress * 100) | round | int }}%</p>
                     </div>
                 </div>
-                <p>Expected utility of each action (the highest one is chosen):</p>
+                <p>EU (Expected Utility) of each action (highest is picked):</p>
                 <ul>
                     <li>Intense: {{ "%.2f" | format(plan.eu_intense) }}</li>
                     <li>Light review: {{ "%.2f" | format(plan.eu_light) }}</li>

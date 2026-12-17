@@ -14,6 +14,7 @@
 
             <nav>
                 <a href="{{ url_for('plan_page') }}" {% if page == 'plan' %}class="current"{% endif %}>Plan today</a>
+                <a href="{{ url_for('month_page') }}" {% if page == 'month' %}class="current"{% endif %}>Plan my month</a>
                 <a href="{{ url_for('exams_page') }}" {% if page == 'exams' %}class="current"{% endif %}>My exams</a>
                 <a href="{{ url_for('add_page') }}" {% if page == 'add' %}class="current"{% endif %}>Add an exam</a>
             </nav>
