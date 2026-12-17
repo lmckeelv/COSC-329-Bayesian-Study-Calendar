@@ -7,37 +7,6 @@ from calendar_api import (TIMEZONE, connect_to_google, get_exams, clear_planner_
                           DAYTIME, MORNING, WHOLE_DAY)
 
 
-# 1. Find next exam (on Google Calendar, or a test exam)
-# 2. Count the days left until the exam
-# 3. Build the evidence for the Bayes net
-# 4. Pick the best action (inference + expected utility, in decision.py)
-# 5. Put the action on the calendar
-
-
-# Use a calendar API to build a personalized, Bayesian study planning system. 
-# The system should take as input upcoming exam dates and dynamically schedule 
-# study sessions based on the user's mastery of course concepts. These scheduling
-# needs should be modeled using a Bayesian network that considers variables like 
-# concept difficulty, current stress level, and days remaining until the exam. The
-# system's decision-making process must use a utility function that balances exam success
-# against student stress. The system will choose between three or more specific actions 
-# (e.g., (i) schedule an intense, mandatory 5-hour study block today, (ii) schedule a light 
-#  1-hour review session, or (iii) clear the calendar for a rest day). To demonstrate your 
-# system works as intended, you'll need to simulate different types of student scenarios
-# (e.g., a struggling student vs. an advanced student) and show that the system adapts its
-# scheduling behavior accordingly.
-
-# 1-person option: Create a simple Bayes net with variables that model difficulty of 3+ concepts
-# and develops a study plan that maximizes exam success and minimizes last minute cramming stress 
-# (use additional variables in your model as needed, but keep your network to ~10 variables or less).
-# Handcraft the model variables and CPTs clearly with an explanation of the parameters, identify the
-# inference task and which variable(s) you query (be sure to document this), define 3+ specific actions 
-# for the system, define a utility function that expresses exam success and stress while depending on
-# the query variables, use a built-in inference algorithm to make your query, compute the expected utility
-# of each system action, take the best action, incorporate this into the calendar API and demonstrate this
-# with different concept difficulties that will result in the system taking different actions.
-
-
 # The way main.py works is that it searches for the next exam,
 # counts the days left, builds the evidence for the Bayes net, and then picks the best action. 
 # It then puts that action on the calendar (or prints it, if USE_GOOGLE is False).
@@ -52,7 +21,7 @@ USE_GOOGLE = True
 
 # Replace with your own Google Calendar ID ("Calendar" -> "Settings" -> "Integrate calendar" -> "Calendar ID")
 CALENDAR_ID = "e4502ea1f44a530ce3b33889a05aafac7808874397064de967a6674759d9ae12@group.calendar.google.com"
-# Use CALENDAR_ID = "Primary" to have it edit your main calendar
+# Use CALENDAR_ID = "primary" to have it edit your main calendar
 
 # Add student test exams.
 ADD_TEST_EXAM = False
