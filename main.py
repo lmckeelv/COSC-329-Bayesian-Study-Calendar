@@ -130,7 +130,6 @@ def plan_today(service, calendar_id, exams, today):
 
 
     # Put the action on the calendar
-    # Add note to event's description, to show why it was chosen?
     note = (f"Chosen by the study planner. "
             f"EU: intense={eu_intense:.2f}, light={eu_light:.2f}, rest={eu_rest:.2f}")
 
