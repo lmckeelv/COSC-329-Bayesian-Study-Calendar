@@ -12,13 +12,6 @@ from pgmpy.inference import BeliefPropagation
 #  "rest" = clear today's calendar for a rest day
 
 
-# TODO 
-# Implement Distributed Practice and Practice Testing, personalize for ADD
-# Ideas: intense -> full study day: a morning block (e.g. 9–12, breaks each hour), afternoon free, a 2-hr evening block
-# light -> fcused morning: one ~2–2.5 hr block, one course, with a break
-# split up rest days?
-# Modeling warm-up time or the cost of switching between subjects? (hard to switch focus, not effective studying the first hour)
-
 try:
     with open("model.pkl", "rb") as f:
         model = pickle.load(f)

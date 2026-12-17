@@ -17,7 +17,7 @@ from calendar_api import (TIMEZONE, connect_to_google, get_exams, clear_planner_
 STUDENT = students.struggling
 
 # Whether it uses the real Google Calendar, or just prints
-USE_GOOGLE = True
+USE_GOOGLE = False
 
 # Replace with your own Google Calendar ID ("Calendar" -> "Settings" -> "Integrate calendar" -> "Calendar ID")
 CALENDAR_ID = "e4502ea1f44a530ce3b33889a05aafac7808874397064de967a6674759d9ae12@group.calendar.google.com"
