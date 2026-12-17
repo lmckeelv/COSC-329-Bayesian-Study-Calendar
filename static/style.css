@@ -3,8 +3,8 @@
     --soft-blue: #6C88C4;
     --mint: #8DD7BF;
     --orange: #FFBF65; 
-    --peach: #FFDACC; /* CHANGE THIS ONE! */
-    --grey: #74737A; /* look for alt choice? */
+    --peach: #FFDACC; 
+    --grey: #74737A; 
     --text: #1F2937;
 }
 
@@ -147,7 +147,7 @@ input[type="radio"] { accent-color: var(--blue); }
 .plan-box.rest { background: var(--orange); }
 
 details {
-    background: var(--peach); /* CHANGE THIS COLOR! temp! */
+    background: var(--peach);
     padding: 10px 16px;
     margin-top: 12px;
 }

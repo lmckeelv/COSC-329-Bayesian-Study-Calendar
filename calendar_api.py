@@ -361,7 +361,6 @@ def add_rest_day(service, calendar_id, day, description):
 
 # Adds a test exam to the calendar FOR TESTING PURPOSES ONLY
 
-# TODO: more abstraction, file only for testing?
 def add_exam(service, calendar_id, student, day):
     next_day = day + datetime.timedelta(days=1)
 
